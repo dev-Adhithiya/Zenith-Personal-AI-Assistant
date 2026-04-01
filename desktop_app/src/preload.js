@@ -1,0 +1,29 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('electronAPI', {
+  setIgnoreMouseEvents: (ignore, forward) => {
+    ipcRenderer.invoke('set-ignore-mouse-events', ignore, forward);
+  },
+  getSystemMedia: () => ipcRenderer.invoke('get-system-media'),
+  getBluetoothStatus: () => ipcRenderer.invoke('get-bluetooth-status'),
+  controlSystemMedia: (command) => ipcRenderer.invoke('control-system-media', command),
+  openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  launchApp: (appName) => ipcRenderer.invoke('launch-app', appName),
+  getDisplays: () => ipcRenderer.invoke('get-displays'),
+  setDisplay: (displayId) => ipcRenderer.invoke('set-display', displayId),
+  updateWindowPosition: (xPerc, yPx) => ipcRenderer.invoke('update-window-position', xPerc, yPx),
+  setAutoLaunch: (enable) => process.platform !== 'darwin' ? ipcRenderer.invoke('set-auto-launch', enable) : Promise.resolve(),
+  focusWindow: () => ipcRenderer.invoke('focus-window'),
+  sendToGemini: (text) => ipcRenderer.send('send-to-gemini', text),
+  onTriggerVoiceAssistant: (callback) => {
+    const listener = () => callback?.();
+    ipcRenderer.on('trigger-voice-assistant', listener);
+    return () => ipcRenderer.removeListener('trigger-voice-assistant', listener);
+  },
+  onGeminiResponse: (callback) => {
+    const listener = (_event, text) => callback?.(text);
+    ipcRenderer.on('gemini-response', listener);
+    return () => ipcRenderer.removeListener('gemini-response', listener);
+  },
+  platform: process.platform
+});
